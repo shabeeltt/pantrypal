@@ -1,4 +1,8 @@
-# PantryPal
+<p align="center">
+  <img src="site/logo.svg" alt="PantryPal logo" width="96">
+</p>
+
+<h1 align="center">PantryPal</h1>
 
 A pantry and food-waste tracker, built in the open as a side project by [shabeeltt](https://github.com/shabeeltt). The idea: add what's in your kitchen, see what expires soon, and waste less food.
 
