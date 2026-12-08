@@ -35,7 +35,7 @@ export async function migrate(db: SQLiteDatabase) {
   }
 }
 
-// what the add form gives us
+// what the form gives us
 export type NewItem = {
   name: string;
   quantity: number;
@@ -74,11 +74,49 @@ export type Item = {
   notes: string;
 };
 
-// all items still in the pantry, soonest expiry first
-export async function getItems(db: SQLiteDatabase) {
-  return db.getAllAsync<Item>(
+// all items still in the pantry, soonest expiry first.
+// reading is sync: a small table answers in well under a millisecond,
+// so screens get their data straight away with no loading step
+export function getItems(db: SQLiteDatabase) {
+  return db.getAllSync<Item>(
     `SELECT * FROM items
      WHERE deleted_at IS NULL AND status = 'active'
      ORDER BY expiry_date IS NULL, expiry_date`,
+  );
+}
+
+// one item by its id, or null if it's gone
+export function getItem(db: SQLiteDatabase, id: string) {
+  return db.getFirstSync<Item>(
+    "SELECT * FROM items WHERE id = ? AND deleted_at IS NULL",
+    id,
+  );
+}
+
+// saves changes to an existing item
+export async function updateItem(db: SQLiteDatabase, id: string, item: NewItem) {
+  await db.runAsync(
+    `UPDATE items
+     SET name = ?, quantity = ?, unit = ?, category = ?, expiry_date = ?, notes = ?, updated_at = ?
+     WHERE id = ?`,
+    item.name,
+    item.quantity,
+    item.unit,
+    item.category,
+    item.expiryDate,
+    item.notes,
+    new Date().toISOString(),
+    id,
+  );
+}
+
+// soft delete: the row stays, but deleted_at marks it as gone
+export async function deleteItem(db: SQLiteDatabase, id: string) {
+  const now = new Date().toISOString();
+  await db.runAsync(
+    "UPDATE items SET deleted_at = ?, updated_at = ? WHERE id = ?",
+    now,
+    now,
+    id,
   );
 }

@@ -90,8 +90,11 @@ function ItemRow(props: { item: Item; number: number }) {
     categoryIcons[item.category as keyof typeof categoryIcons] ?? "cube-outline";
 
   return (
-    <View
-      style={{
+    // tap to open the item for editing
+    <Pressable
+      onPress={() => router.push({ pathname: "/item", params: { id: item.id } })}
+      style={({ pressed }) => ({
+        opacity: pressed ? 0.7 : 1,
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
@@ -101,7 +104,7 @@ function ItemRow(props: { item: Item; number: number }) {
         borderRadius: radius,
         paddingHorizontal: 12,
         paddingVertical: 10,
-      }}
+      })}
     >
       {/* position number in a small rounded square */}
       <View
@@ -135,29 +138,24 @@ function ItemRow(props: { item: Item; number: number }) {
         </Text>
       </View>
       <FreshnessChip expiry={item.expiry_date} />
-    </View>
+    </Pressable>
   );
 }
 
 export default function Index() {
   const colors = useTheme();
   const db = useSQLiteContext();
-  // null means not loaded yet, so the empty message doesn't flash
-  const [items, setItems] = useState<Item[] | null>(null);
+  // read straight away, so the first frame already has the items
+  const [items, setItems] = useState(() => getItems(db));
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
 
   // reload every time this screen comes into view, e.g. after adding an item
   useFocusEffect(
     useCallback(() => {
-      getItems(db).then(setItems);
+      setItems(getItems(db));
     }, [db]),
   );
-
-  // still loading, show just the background
-  if (items === null) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
-  }
 
   // items that match the search box, then the ones in the selected filter
   const text = search.trim().toLowerCase();
@@ -236,7 +234,7 @@ export default function Index() {
             Add what you have at home and we'll show what to use first.
           </Text>
           <Pressable
-            onPress={() => router.push("/add-item")}
+            onPress={() => router.push("/item")}
             style={{
               backgroundColor: colors.green,
               height: controlHeight,
@@ -366,7 +364,7 @@ export default function Index() {
 
           {/* floating add button */}
           <Pressable
-            onPress={() => router.push("/add-item")}
+            onPress={() => router.push("/item")}
             style={{
               position: "absolute",
               right: spacing.md,
