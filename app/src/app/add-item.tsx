@@ -13,7 +13,32 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import { router, usePreventRemove } from "expo-router";
 import ConfirmDialog, { Overlay } from "../components/ConfirmDialog";
-import { useTheme, spacing, radius, controlHeight, fontSize, font } from "../theme";
+import {
+  useTheme,
+  spacing,
+  radius,
+  controlHeight,
+  fontSize,
+  font,
+} from "../theme";
+import { useSQLiteContext } from "expo-sqlite";
+import { addItem } from "../db";
+
+// limits for what people can type
+const maxName = 60;
+const maxNotes = 300;
+const maxQuantity = 9999;
+
+// keeps only a sensible number: digits, one dot, no extra zeros in front.
+// the length is already limited by maxLength, so this rarely changes anything
+function cleanQuantity(text: string) {
+  let clean = text.replace(",", ".").replace(/[^0-9.]/g, "");
+  const firstDot = clean.indexOf(".");
+  if (firstDot !== -1) {
+    clean = clean.slice(0, firstDot + 1) + clean.slice(firstDot + 1).replace(/\./g, "");
+  }
+  return clean.replace(/^0+(?=\d)/, "");
+}
 
 const units = ["g", "kg", "ml", "L", "pcs", "pack"];
 const categories = [
@@ -44,7 +69,13 @@ function QuickDate(props: { label: string; onPress: () => void }) {
         paddingHorizontal: 14,
       }}
     >
-      <Text style={{ color: colors.ink, fontSize: fontSize.small, fontFamily: font.bold }}>
+      <Text
+        style={{
+          color: colors.ink,
+          fontSize: fontSize.small,
+          fontFamily: font.bold,
+        }}
+      >
         {props.label}
       </Text>
     </Pressable>
@@ -66,6 +97,8 @@ export default function AddItem() {
   const [dialog, setDialog] = useState<"discard" | "save" | null>(null);
   const [leaving, setLeaving] = useState(false);
 
+  const db = useSQLiteContext();
+
   // true if anything has been filled in
   const hasChanges =
     name.trim() !== "" ||
@@ -74,7 +107,7 @@ export default function AddItem() {
     quantity !== "1" ||
     unit !== "pcs" ||
     category !== "Fridge";
-  const canSave = name.trim() !== "";
+  const canSave = name.trim() !== "" && Number(quantity) > 0;
 
   // catches every way of leaving (cancel, back arrow, back gesture).
   // if a popup is open, back just closes the popup.
@@ -90,7 +123,7 @@ export default function AddItem() {
         Keyboard.dismiss();
         setDialog("discard");
       }
-    }
+    },
   );
 
   function leave() {
@@ -101,9 +134,8 @@ export default function AddItem() {
     router.back();
   }
 
-  function save() {
-    // TODO: save to the database once SQLite is set up
-    console.log({
+  async function saveItem() {
+    await addItem(db, {
       name: name.trim(),
       quantity: Number(quantity),
       unit,
@@ -115,7 +147,10 @@ export default function AddItem() {
   }
 
   function changeQuantity(by: number) {
-    setQuantity(String(Math.max(0, (Number(quantity) || 0) + by)));
+    const next = (Number(quantity) || 0) + by;
+    // round to 2 decimals so 0.1 + 1 never shows as 1.0999999
+    const clamped = Math.min(maxQuantity, Math.max(0, next));
+    setQuantity(String(Math.round(clamped * 100) / 100));
   }
 
   function setExpiryIn(days: number, months = 0) {
@@ -180,7 +215,13 @@ export default function AddItem() {
           <Pressable onPress={() => router.back()} hitSlop={12}>
             <Ionicons name="arrow-back" size={22} color={colors.ink} />
           </Pressable>
-          <Text style={{ color: colors.ink, fontSize: fontSize.title, fontFamily: font.bold }}>
+          <Text
+            style={{
+              color: colors.ink,
+              fontSize: fontSize.title,
+              fontFamily: font.bold,
+            }}
+          >
             Add item
           </Text>
         </View>
@@ -188,7 +229,12 @@ export default function AddItem() {
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <ScrollView
             ref={scrollRef}
-            contentContainerStyle={{ padding: spacing.md, paddingTop: spacing.sm, gap: spacing.md }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              padding: spacing.md,
+              paddingTop: spacing.sm,
+              gap: spacing.md,
+            }}
             keyboardShouldPersistTaps="handled"
           >
             <View>
@@ -196,6 +242,7 @@ export default function AddItem() {
               <TextInput
                 value={name}
                 onChangeText={setName}
+                maxLength={maxName}
                 placeholder="e.g. Milk"
                 placeholderTextColor={colors.muted}
                 style={field}
@@ -204,14 +251,25 @@ export default function AddItem() {
 
             <View>
               <Text style={label}>Quantity</Text>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                <Pressable onPress={() => changeQuantity(-1)} style={stepButton}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: spacing.sm,
+                }}
+              >
+                <Pressable
+                  onPress={() => changeQuantity(-1)}
+                  style={stepButton}
+                >
                   <Ionicons name="remove" size={18} color={colors.ink} />
                 </Pressable>
                 <TextInput
                   value={quantity}
-                  onChangeText={(text) => setQuantity(text.replace(/[^0-9.]/g, ""))}
-                  keyboardType="numeric"
+                  onChangeText={(text) => setQuantity(cleanQuantity(text))}
+                  // up to 4 digits, plus 2 after the dot, e.g. 9999.99
+                  maxLength={quantity.includes(".") ? quantity.indexOf(".") + 3 : 4}
+                  keyboardType="decimal-pad"
                   style={[field, { flex: 1, textAlign: "center" }]}
                 />
                 <Pressable onPress={() => changeQuantity(1)} style={stepButton}>
@@ -224,13 +282,28 @@ export default function AddItem() {
                   }}
                   style={[
                     field,
-                    { width: 80, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+                    {
+                      width: 80,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    },
                   ]}
                 >
-                  <Text style={{ color: colors.ink, fontSize: fontSize.body, fontFamily: font.regular }}>
+                  <Text
+                    style={{
+                      color: colors.ink,
+                      fontSize: fontSize.body,
+                      fontFamily: font.regular,
+                    }}
+                  >
                     {unit}
                   </Text>
-                  <Ionicons name="chevron-down" size={14} color={colors.muted} />
+                  <Ionicons
+                    name="chevron-down"
+                    size={14}
+                    color={colors.muted}
+                  />
                 </Pressable>
               </View>
             </View>
@@ -260,7 +333,8 @@ export default function AddItem() {
                       justifyContent: "center",
                       gap: 6,
                       borderRadius: radius - 3,
-                      backgroundColor: category === c.name ? colors.green : "transparent",
+                      backgroundColor:
+                        category === c.name ? colors.green : "transparent",
                     }}
                   >
                     <Ionicons
@@ -289,7 +363,14 @@ export default function AddItem() {
                   Keyboard.dismiss();
                   setShowPicker(true);
                 }}
-                style={[field, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}
+                style={[
+                  field,
+                  {
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  },
+                ]}
               >
                 <Text
                   style={{
@@ -307,12 +388,18 @@ export default function AddItem() {
                       })
                     : "Pick a date (optional)"}
                 </Text>
-                <Ionicons name="calendar-outline" size={16} color={colors.muted} />
+                <Ionicons
+                  name="calendar-outline"
+                  size={16}
+                  color={colors.muted}
+                />
               </Pressable>
               {showPicker && (
                 <DateTimePicker
                   value={expiry ?? new Date()}
                   mode="date"
+                  // no past dates, an expiry is always today or later
+                  minimumDate={new Date()}
                   onValueChange={(_event, date) => {
                     setShowPicker(false);
                     setExpiry(date);
@@ -320,50 +407,113 @@ export default function AddItem() {
                   onDismiss={() => setShowPicker(false)}
                 />
               )}
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  gap: spacing.sm,
+                  marginTop: spacing.sm,
+                }}
+              >
                 <QuickDate label="+3 days" onPress={() => setExpiryIn(3)} />
                 <QuickDate label="+1 week" onPress={() => setExpiryIn(7)} />
                 <QuickDate label="+1 month" onPress={() => setExpiryIn(0, 1)} />
               </View>
             </View>
 
-            <View>
+            {/* notes take all the space that's left, so there's no empty gap */}
+            <View style={{ flex: 1 }}>
               <Text style={label}>Notes (optional)</Text>
               <TextInput
                 value={notes}
                 onChangeText={setNotes}
-                onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250)}
+                maxLength={maxNotes}
+                onFocus={() =>
+                  setTimeout(
+                    () => scrollRef.current?.scrollToEnd({ animated: true }),
+                    250,
+                  )
+                }
                 placeholder="e.g. Opened on Friday, keep on middle rack"
                 placeholderTextColor={colors.muted}
                 multiline
-                style={[field, { minHeight: 80, paddingTop: 12, textAlignVertical: "top" }]}
+                style={[
+                  field,
+                  {
+                    flex: 1,
+                    minHeight: 120,
+                    paddingTop: 12,
+                    textAlignVertical: "top",
+                  },
+                ]}
               />
+              <Text
+                style={{
+                  alignSelf: "flex-end",
+                  marginTop: 4,
+                  color: colors.muted,
+                  fontSize: fontSize.small,
+                  fontFamily: font.regular,
+                }}
+              >
+                {notes.length}/{maxNotes}
+              </Text>
             </View>
 
-            {/* side by side, stacked on a narrow screen */}
-            <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>
-              <Pressable
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setDialog("save");
-                }}
-                disabled={!canSave}
-                style={[bigButton, { backgroundColor: colors.green, opacity: canSave ? 1 : 0.4 }]}
-              >
-                <Text style={{ color: "#fff", fontSize: fontSize.body, fontFamily: font.bold }}>
-                  Save item
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => router.back()}
-                style={[bigButton, { borderWidth: 1, borderColor: colors.line }]}
-              >
-                <Text style={{ color: colors.ink, fontSize: fontSize.body, fontFamily: font.bold }}>
-                  Cancel
-                </Text>
-              </Pressable>
-            </View>
           </ScrollView>
+
+          {/* always at the bottom. side by side, stacked on a narrow screen */}
+          <View
+            style={{
+              flexDirection: "row-reverse",
+              flexWrap: "wrap",
+              gap: spacing.sm,
+              paddingHorizontal: spacing.md,
+              paddingTop: spacing.sm,
+              paddingBottom: spacing.md,
+              borderTopWidth: 1,
+              borderTopColor: colors.line,
+            }}
+          >
+            <Pressable
+              onPress={() => {
+                Keyboard.dismiss();
+                setDialog("save");
+              }}
+              disabled={!canSave}
+              style={[
+                bigButton,
+                { backgroundColor: colors.green, opacity: canSave ? 1 : 0.4 },
+              ]}
+            >
+              <Text
+                style={{
+                  color: "#fff",
+                  fontSize: fontSize.body,
+                  fontFamily: font.bold,
+                }}
+              >
+                Save item
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.back()}
+              style={[
+                bigButton,
+                { borderWidth: 1, borderColor: colors.line },
+              ]}
+            >
+              <Text
+                style={{
+                  color: colors.ink,
+                  fontSize: fontSize.body,
+                  fontFamily: font.bold,
+                }}
+              >
+                Cancel
+              </Text>
+            </Pressable>
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
 
@@ -415,7 +565,7 @@ export default function AddItem() {
         message={`${name.trim()}, ${quantity} ${unit}`}
         confirmLabel="Save"
         cancelLabel="Keep editing"
-        onConfirm={save}
+        onConfirm={saveItem}
         onCancel={() => setDialog(null)}
       />
     </View>

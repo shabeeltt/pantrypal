@@ -23,6 +23,8 @@ export const lightColors = {
   expiredBg: "#FFEDEA",
   soonBg: "#FFEDD9",
   fineBg: "#C2FFD3",
+  soonInk: "#A8650F",
+  fineInk: "#2F6B4A",
 };
 
 //dark theme
@@ -40,6 +42,8 @@ export const darkColors = {
   expiredBg: "#2E1917",
   soonBg: "#2C2212",
   fineBg: "#16291E",
+  soonInk: "#E0A32E",
+  fineInk: "#4FA16F",
 };
 
 export const spacing = { sm: 8, md: 16, lg: 24 };
