@@ -47,7 +47,7 @@ export default function RootLayout() {
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen
-            name="add-item"
+            name="item"
             options={{ headerShown: false, animation: "fade_from_bottom" }}
           />
         </Stack>

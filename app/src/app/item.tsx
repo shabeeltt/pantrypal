@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
-import { router, usePreventRemove } from "expo-router";
+import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import ConfirmDialog, { Overlay } from "../components/ConfirmDialog";
 import {
   useTheme,
@@ -22,7 +22,7 @@ import {
   font,
 } from "../theme";
 import { useSQLiteContext } from "expo-sqlite";
-import { addItem } from "../db";
+import { addItem, deleteItem, getItem, updateItem, type Item } from "../db";
 
 // limits for what people can type
 const maxName = 60;
@@ -46,6 +46,22 @@ const categories = [
   { name: "Freezer", icon: "snow-outline" },
   { name: "Shelf", icon: "file-tray-stacked-outline" },
 ] as const;
+
+// what a new item starts with
+const emptyItem = {
+  name: "",
+  quantity: 1,
+  unit: "pcs",
+  category: "Fridge",
+  expiry_date: null,
+  notes: "",
+};
+
+// turns text like 2026-12-06 back into a date
+function parseDate(text: string) {
+  const [year, month, day] = text.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
 
 // turns a date into text like 2026-12-06
 function isoDate(d: Date) {
@@ -82,32 +98,47 @@ function QuickDate(props: { label: string; onPress: () => void }) {
   );
 }
 
-export default function AddItem() {
+// one screen for both adding and editing.
+// /item adds a new item, /item?id=... edits that item
+export default function ItemScreen() {
   const colors = useTheme();
+  const db = useSQLiteContext();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const editing = id !== undefined;
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const [name, setName] = useState("");
-  const [quantity, setQuantity] = useState("1");
-  const [unit, setUnit] = useState("pcs");
-  const [category, setCategory] = useState("Fridge");
-  const [expiry, setExpiry] = useState<Date | null>(null);
-  const [notes, setNotes] = useState("");
+  // when editing, read the item once, before the first frame.
+  // so the form opens already filled in, with no loading step
+  const [original] = useState<Item | null>(() => (id ? getItem(db, id) : null));
+  const start = original ?? emptyItem;
+
+  const [name, setName] = useState(start.name);
+  const [quantity, setQuantity] = useState(String(start.quantity));
+  const [unit, setUnit] = useState(start.unit);
+  const [category, setCategory] = useState(start.category);
+  const [expiry, setExpiry] = useState<Date | null>(
+    start.expiry_date ? parseDate(start.expiry_date) : null,
+  );
+  const [notes, setNotes] = useState(start.notes);
   const [showPicker, setShowPicker] = useState(false);
   const [showUnits, setShowUnits] = useState(false);
-  const [dialog, setDialog] = useState<"discard" | "save" | null>(null);
+  const [dialog, setDialog] = useState<"discard" | "save" | "delete" | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [error, setError] = useState("");
+  // stops a quick double tap from saving twice
+  const busy = useRef(false);
 
-  const db = useSQLiteContext();
-
-  // true if anything has been filled in
+  // true if anything is different from how the form started
   const hasChanges =
-    name.trim() !== "" ||
-    notes.trim() !== "" ||
-    expiry !== null ||
-    quantity !== "1" ||
-    unit !== "pcs" ||
-    category !== "Fridge";
-  const canSave = name.trim() !== "" && Number(quantity) > 0;
+    name.trim() !== start.name ||
+    notes.trim() !== start.notes ||
+    (expiry ? isoDate(expiry) : null) !== start.expiry_date ||
+    Number(quantity) !== start.quantity ||
+    unit !== start.unit ||
+    category !== start.category;
+  // when editing, there must be something to save
+  const canSave =
+    name.trim() !== "" && Number(quantity) > 0 && (!editing || hasChanges);
 
   // catches every way of leaving (cancel, back arrow, back gesture).
   // if a popup is open, back just closes the popup.
@@ -135,15 +166,42 @@ export default function AddItem() {
   }
 
   async function saveItem() {
-    await addItem(db, {
+    if (busy.current) return;
+    busy.current = true;
+
+    const item = {
       name: name.trim(),
       quantity: Number(quantity),
       unit,
       category,
       expiryDate: expiry ? isoDate(expiry) : null,
       notes: notes.trim(),
-    });
-    leave();
+    };
+    try {
+      if (id) {
+        await updateItem(db, id, item);
+      } else {
+        await addItem(db, item);
+      }
+      leave();
+    } catch {
+      busy.current = false;
+      setDialog(null);
+      setError("Couldn't save the item. Please try again.");
+    }
+  }
+
+  async function removeItem() {
+    if (busy.current || !id) return;
+    busy.current = true;
+    try {
+      await deleteItem(db, id);
+      leave();
+    } catch {
+      busy.current = false;
+      setDialog(null);
+      setError("Couldn't delete the item. Please try again.");
+    }
   }
 
   function changeQuantity(by: number) {
@@ -217,13 +275,29 @@ export default function AddItem() {
           </Pressable>
           <Text
             style={{
+              flex: 1,
               color: colors.ink,
               fontSize: fontSize.title,
               fontFamily: font.bold,
             }}
           >
-            Add item
+            {editing ? "Edit item" : "Add item"}
           </Text>
+          {editing && (
+            <Pressable
+              onPress={() => {
+                Keyboard.dismiss();
+                setDialog("delete");
+              }}
+              hitSlop={8}
+              style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+            >
+              <Ionicons name="trash-outline" size={18} color={colors.red} />
+              <Text style={{ color: colors.red, fontSize: fontSize.body, fontFamily: font.bold }}>
+                Delete
+              </Text>
+            </Pressable>
+          )}
         </View>
 
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
@@ -398,7 +472,7 @@ export default function AddItem() {
                 <DateTimePicker
                   value={expiry ?? new Date()}
                   mode="date"
-                  // no past dates, an expiry is always today or later
+                  // no picking past dates. an old date on an edited item stays as it is
                   minimumDate={new Date()}
                   onValueChange={(_event, date) => {
                     setShowPicker(false);
@@ -462,6 +536,21 @@ export default function AddItem() {
 
           </ScrollView>
 
+          {error !== "" && (
+            <Text
+              style={{
+                color: colors.red,
+                fontSize: fontSize.small,
+                fontFamily: font.bold,
+                textAlign: "center",
+                paddingHorizontal: spacing.md,
+                paddingTop: spacing.sm,
+              }}
+            >
+              {error}
+            </Text>
+          )}
+
           {/* always at the bottom. side by side, stacked on a narrow screen */}
           <View
             style={{
@@ -493,7 +582,7 @@ export default function AddItem() {
                   fontFamily: font.bold,
                 }}
               >
-                Save item
+                {editing ? "Save changes" : "Save item"}
               </Text>
             </Pressable>
             <Pressable
@@ -551,8 +640,8 @@ export default function AddItem() {
 
       <ConfirmDialog
         visible={dialog === "discard"}
-        title="Discard this item?"
-        message="What you typed will be lost."
+        title={editing ? "Discard changes?" : "Discard this item?"}
+        message={editing ? "Your changes will be lost." : "What you typed will be lost."}
         confirmLabel="Discard"
         cancelLabel="Keep editing"
         danger
@@ -561,11 +650,21 @@ export default function AddItem() {
       />
       <ConfirmDialog
         visible={dialog === "save"}
-        title="Save this item?"
+        title={editing ? "Save changes?" : "Save this item?"}
         message={`${name.trim()}, ${quantity} ${unit}`}
         confirmLabel="Save"
         cancelLabel="Keep editing"
         onConfirm={saveItem}
+        onCancel={() => setDialog(null)}
+      />
+      <ConfirmDialog
+        visible={dialog === "delete"}
+        title={`Delete ${start.name}?`}
+        message="It will be removed from your pantry."
+        confirmLabel="Delete"
+        cancelLabel="Keep it"
+        danger
+        onConfirm={removeItem}
         onCancel={() => setDialog(null)}
       />
     </View>
