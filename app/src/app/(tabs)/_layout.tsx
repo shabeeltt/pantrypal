@@ -84,6 +84,7 @@ export default function TabsLayout() {
         name="settings"
         options={{
           title: "Settings",
+          headerShown: false,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon name="settings-outline" color={color as string} focused={focused} />
           ),

@@ -1,11 +1,52 @@
-import { useColorScheme } from "react-native";
+import { createContext, useContext } from "react";
+import { Appearance, useColorScheme } from "react-native";
+import Storage from "expo-sqlite/kv-store";
 
-//find whether phone is dark or light mode
-export function useTheme() {
-  const scheme = useColorScheme();
-  //if dark theme use darkColors otherwise always use lightColors
-  if (scheme === "dark") return darkColors;
+// the theme picked in settings. "system" follows the phone
+export type ThemeChoice = "system" | "light" | "dark";
+
+// the colours for a choice. "system" uses the phone's own mode
+export function colorsFor(choice: ThemeChoice, phoneScheme: string | null | undefined) {
+  if (choice === "dark") return darkColors;
+  if (choice === "light") return lightColors;
+  if (phoneScheme === "dark") return darkColors;
   return lightColors;
+}
+
+// shares the current choice with every screen, from the root layout.
+// changing it re-renders the whole app in one go, so everything switches together
+export const ThemeChoiceContext = createContext({
+  choice: "system" as ThemeChoice,
+  setChoice: (_choice: ThemeChoice) => {},
+});
+
+export function useThemeChoice() {
+  return useContext(ThemeChoiceContext);
+}
+
+// the colours every screen uses
+export function useTheme() {
+  const { choice } = useThemeChoice();
+  const scheme = useColorScheme();
+  return colorsFor(choice, scheme);
+}
+
+// read the saved choice, it's kept on the phone between launches
+export function getThemeChoice(): ThemeChoice {
+  const saved = Storage.getItemSync("theme");
+  if (saved === "light" || saved === "dark") return saved;
+  return "system";
+}
+
+// the phone's own parts (date picker, status and navigation bars) follow this
+export function applyThemeChoice(choice: ThemeChoice) {
+  if (choice === "system") Appearance.setColorScheme("unspecified");
+  else Appearance.setColorScheme(choice);
+}
+
+export function saveThemeChoice(choice: ThemeChoice) {
+  Storage.setItemSync("theme", choice);
+  applyThemeChoice(choice);
 }
 
 //light theme
