@@ -76,7 +76,11 @@ export default function TabsLayout() {
           title: "Pantry",
           headerShown: false,
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="basket-outline" color={color as string} focused={focused} />
+            <TabIcon
+              name="basket-outline"
+              color={color as string}
+              focused={focused}
+            />
           ),
         }}
       />
@@ -86,7 +90,11 @@ export default function TabsLayout() {
           title: "Settings",
           headerShown: false,
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="settings-outline" color={color as string} focused={focused} />
+            <TabIcon
+              name="settings-outline"
+              color={color as string}
+              focused={focused}
+            />
           ),
         }}
       />

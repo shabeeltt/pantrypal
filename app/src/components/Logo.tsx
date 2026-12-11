@@ -10,7 +10,10 @@ export default function Logo(props: { size: number }) {
         d="M42 40h44a8 8 0 0 1 8 8v52a12 12 0 0 1-12 12H46a12 12 0 0 1-12-12V48a8 8 0 0 1 8-8z"
         fill="#F4F7F1"
       />
-      <Path d="M64 100c-14-4-20-14-18-30 14 0 24 8 26 22-2 4-5 7-8 8z" fill="#4FA16F" />
+      <Path
+        d="M64 100c-14-4-20-14-18-30 14 0 24 8 26 22-2 4-5 7-8 8z"
+        fill="#4FA16F"
+      />
       <Path
         d="M64 100c0-14 3-24 12-32"
         fill="none"

@@ -94,7 +94,11 @@ export function getItem(db: SQLiteDatabase, id: string) {
 }
 
 // saves changes to an existing item
-export async function updateItem(db: SQLiteDatabase, id: string, item: NewItem) {
+export async function updateItem(
+  db: SQLiteDatabase,
+  id: string,
+  item: NewItem,
+) {
   await db.runAsync(
     `UPDATE items
      SET name = ?, quantity = ?, unit = ?, category = ?, expiry_date = ?, notes = ?, updated_at = ?

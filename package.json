@@ -10,7 +10,11 @@
     "app": "npm start -w @pantrypal/app",
     "server": "npm run dev -w @pantrypal/server",
     "build": "npm run build -w @pantrypal/server",
-    "typecheck": "npm run typecheck --workspaces"
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "npm run lint -w @pantrypal/app",
+    "format": "npm run format -w @pantrypal/app",
+    "format:check": "npm run format:check -w @pantrypal/app",
+    "test": "npm test -w @pantrypal/app"
   },
   "engines": {
     "node": ">=22.13"

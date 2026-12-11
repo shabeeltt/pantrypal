@@ -32,6 +32,11 @@ This starts the Expo dev server. Open the app on an Android phone with the Expo 
 | `npm run app` | Start the Expo dev server |
 | `npm run server` | Start the API on http://localhost:3000 |
 | `npm run typecheck` | Type-check the app and server |
+| `npm run lint` | Check the app code for likely mistakes |
+| `npm run format` | Format the app code with Prettier |
+| `npm test` | Run the unit tests |
+
+Every pull request runs the type-check, lint, formatting check and tests on GitHub, so you can see whether a change is ready before it's merged.
 
 ## Come and join in
 

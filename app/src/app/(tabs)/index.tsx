@@ -6,6 +6,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { getItems, type Item } from "../../db";
 import Logo from "../../components/Logo";
+import { freshness } from "../../logic";
 import {
   useTheme,
   spacing,
@@ -22,33 +23,6 @@ const categoryIcons = {
   Freezer: "snow-outline",
   Shelf: "file-tray-stacked-outline",
 } as const;
-
-// how many days from today until the date. 0 is today, -1 was yesterday
-function daysLeft(expiry: string) {
-  const [year, month, day] = expiry.split("-").map(Number);
-  const date = new Date(year, month - 1, day);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((date.getTime() - today.getTime()) / 86400000);
-}
-
-// the chip text, and how worried we should be about the item
-function freshness(expiry: string | null) {
-  if (!expiry) return { text: "No date", level: "none" };
-
-  const days = daysLeft(expiry);
-  if (days < 0) return { text: `Expired ${-days}d ago`, level: "urgent" };
-  if (days === 0) return { text: "Today", level: "urgent" };
-  if (days === 1) return { text: "Tomorrow", level: "urgent" };
-  if (days <= 3) return { text: `${days} days`, level: "soon" };
-  if (days < 30) return { text: `${days} days`, level: "fine" };
-  if (days < 365) {
-    const months = Math.floor(days / 30);
-    return { text: months === 1 ? "1 month" : `${months} months`, level: "fine" };
-  }
-  const years = Math.floor(days / 365);
-  return { text: years === 1 ? "1 year" : `${years} years`, level: "fine" };
-}
 
 function FreshnessChip(props: { expiry: string | null }) {
   const colors = useTheme();
@@ -88,12 +62,15 @@ function ItemRow(props: { item: Item; number: number }) {
   const colors = useTheme();
   const item = props.item;
   const icon =
-    categoryIcons[item.category as keyof typeof categoryIcons] ?? "cube-outline";
+    categoryIcons[item.category as keyof typeof categoryIcons] ??
+    "cube-outline";
 
   return (
     // tap to open the item for editing
     <Pressable
-      onPress={() => router.push({ pathname: "/item", params: { id: item.id } })}
+      onPress={() =>
+        router.push({ pathname: "/item", params: { id: item.id } })
+      }
       style={({ pressed }) => ({
         opacity: pressed ? 0.7 : 1,
         flexDirection: "row",
@@ -119,7 +96,9 @@ function ItemRow(props: { item: Item; number: number }) {
           justifyContent: "center",
         }}
       >
-        <Text style={{ color: colors.ink, fontSize: 11, fontFamily: font.bold }}>
+        <Text
+          style={{ color: colors.ink, fontSize: 11, fontFamily: font.bold }}
+        >
           {props.number}
         </Text>
       </View>
@@ -127,13 +106,21 @@ function ItemRow(props: { item: Item; number: number }) {
       <View style={{ flex: 1, gap: 2 }}>
         <Text
           numberOfLines={2}
-          style={{ color: colors.ink, fontSize: fontSize.large, fontFamily: font.bold }}
+          style={{
+            color: colors.ink,
+            fontSize: fontSize.large,
+            fontFamily: font.bold,
+          }}
         >
           {item.name}
         </Text>
         <Text
           numberOfLines={1}
-          style={{ color: colors.muted, fontSize: fontSize.small, fontFamily: font.regular }}
+          style={{
+            color: colors.muted,
+            fontSize: fontSize.small,
+            fontFamily: font.regular,
+          }}
         >
           {item.category} · {item.quantity} {item.unit}
         </Text>
@@ -160,8 +147,12 @@ export default function Index() {
 
   // items that match the search box, then the ones in the selected filter
   const text = search.trim().toLowerCase();
-  const matching = items.filter((item) => item.name.toLowerCase().includes(text));
-  const visible = matching.filter((item) => filter === "All" || item.category === filter);
+  const matching = items.filter((item) =>
+    item.name.toLowerCase().includes(text),
+  );
+  const visible = matching.filter(
+    (item) => filter === "All" || item.category === filter,
+  );
 
   // expired, or expiring within 3 days
   const attention = items.filter((item) => {
@@ -175,13 +166,29 @@ export default function Index() {
   return (
     <SafeAreaView
       edges={["top"]}
-      style={{ flex: 1, backgroundColor: colors.bg, paddingHorizontal: spacing.md }}
+      style={{
+        flex: 1,
+        backgroundColor: colors.bg,
+        paddingHorizontal: spacing.md,
+      }}
     >
       {/* header */}
       <View style={{ paddingTop: spacing.md, paddingBottom: spacing.md }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: spacing.sm,
+          }}
+        >
           <Logo size={32} />
-          <Text style={{ color: colors.ink, fontSize: fontSize.title, fontFamily: font.bold }}>
+          <Text
+            style={{
+              color: colors.ink,
+              fontSize: fontSize.title,
+              fontFamily: font.bold,
+            }}
+          >
             Pantry
           </Text>
         </View>
@@ -210,7 +217,13 @@ export default function Index() {
           }}
         >
           <Logo size={64} />
-          <Text style={{ color: colors.ink, fontSize: fontSize.large, fontFamily: font.bold }}>
+          <Text
+            style={{
+              color: colors.ink,
+              fontSize: fontSize.large,
+              fontFamily: font.bold,
+            }}
+          >
             Your pantry is empty
           </Text>
           <Text
@@ -234,7 +247,13 @@ export default function Index() {
               marginTop: spacing.md,
             }}
           >
-            <Text style={{ color: "#fff", fontSize: fontSize.body, fontFamily: font.bold }}>
+            <Text
+              style={{
+                color: "#fff",
+                fontSize: fontSize.body,
+                fontFamily: font.bold,
+              }}
+            >
               Add your first item
             </Text>
           </Pressable>
@@ -279,14 +298,21 @@ export default function Index() {
 
           {/* category filters */}
           <View
-            style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginVertical: 12 }}
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: spacing.sm,
+              marginVertical: 12,
+            }}
           >
             {filters.map((name) => {
               const selected = filter === name;
               // how many items this chip would show, with the current search
               let count = matching.length;
               if (name !== "All") {
-                count = matching.filter((item) => item.category === name).length;
+                count = matching.filter(
+                  (item) => item.category === name,
+                ).length;
               }
               return (
                 <Pressable
@@ -331,7 +357,9 @@ export default function Index() {
           <FlatList
             data={visible}
             keyExtractor={(item) => item.id}
-            renderItem={({ item, index }) => <ItemRow item={item} number={index + 1} />}
+            renderItem={({ item, index }) => (
+              <ItemRow item={item} number={index + 1} />
+            )}
             // extra space at the bottom so the add button doesn't cover the last item
             contentContainerStyle={{ gap: spacing.sm, paddingBottom: 88 }}
             keyboardShouldPersistTaps="handled"
@@ -370,7 +398,13 @@ export default function Index() {
             }}
           >
             <Ionicons name="add" size={20} color="#fff" />
-            <Text style={{ color: "#fff", fontSize: fontSize.body, fontFamily: font.bold }}>
+            <Text
+              style={{
+                color: "#fff",
+                fontSize: fontSize.body,
+                fontFamily: font.bold,
+              }}
+            >
               Add item
             </Text>
           </Pressable>
