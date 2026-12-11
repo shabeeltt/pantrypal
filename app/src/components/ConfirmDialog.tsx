@@ -1,7 +1,14 @@
 import { type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
-import { useTheme, spacing, radius, controlHeight, fontSize, font } from "../theme";
+import {
+  useTheme,
+  spacing,
+  radius,
+  controlHeight,
+  fontSize,
+  font,
+} from "../theme";
 
 // a dimmed layer with a card in the middle. tap outside the card to close.
 // it lives inside the screen, so it moves together with the screen.
@@ -64,7 +71,13 @@ export default function ConfirmDialog(props: {
 
   return (
     <Overlay onClose={props.onCancel}>
-      <Text style={{ color: colors.ink, fontSize: fontSize.large, fontFamily: font.bold }}>
+      <Text
+        style={{
+          color: colors.ink,
+          fontSize: fontSize.large,
+          fontFamily: font.bold,
+        }}
+      >
         {props.title}
       </Text>
       <Text
@@ -77,17 +90,37 @@ export default function ConfirmDialog(props: {
       >
         {props.message}
       </Text>
-      <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg }}>
-        <Pressable onPress={props.onCancel} style={[button, { borderWidth: 1, borderColor: colors.line }]}>
-          <Text style={{ color: colors.ink, fontSize: fontSize.body, fontFamily: font.bold }}>
+      <View
+        style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg }}
+      >
+        <Pressable
+          onPress={props.onCancel}
+          style={[button, { borderWidth: 1, borderColor: colors.line }]}
+        >
+          <Text
+            style={{
+              color: colors.ink,
+              fontSize: fontSize.body,
+              fontFamily: font.bold,
+            }}
+          >
             {props.cancelLabel}
           </Text>
         </Pressable>
         <Pressable
           onPress={props.onConfirm}
-          style={[button, { backgroundColor: props.danger ? colors.red : colors.green }]}
+          style={[
+            button,
+            { backgroundColor: props.danger ? colors.red : colors.green },
+          ]}
         >
-          <Text style={{ color: "#fff", fontSize: fontSize.body, fontFamily: font.bold }}>
+          <Text
+            style={{
+              color: "#fff",
+              fontSize: fontSize.body,
+              fontFamily: font.bold,
+            }}
+          >
             {props.confirmLabel}
           </Text>
         </Pressable>

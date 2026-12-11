@@ -6,7 +6,10 @@ import Storage from "expo-sqlite/kv-store";
 export type ThemeChoice = "system" | "light" | "dark";
 
 // the colours for a choice. "system" uses the phone's own mode
-export function colorsFor(choice: ThemeChoice, phoneScheme: string | null | undefined) {
+export function colorsFor(
+  choice: ThemeChoice,
+  phoneScheme: string | null | undefined,
+) {
   if (choice === "dark") return darkColors;
   if (choice === "light") return lightColors;
   if (phoneScheme === "dark") return darkColors;

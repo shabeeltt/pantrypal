@@ -23,22 +23,12 @@ import {
 } from "../theme";
 import { useSQLiteContext } from "expo-sqlite";
 import { addItem, deleteItem, getItem, updateItem, type Item } from "../db";
+import { cleanQuantity, isoDate, parseDate } from "../logic";
 
 // limits for what people can type
 const maxName = 60;
 const maxNotes = 300;
 const maxQuantity = 9999;
-
-// keeps only a sensible number: digits, one dot, no extra zeros in front.
-// the length is already limited by maxLength, so this rarely changes anything
-function cleanQuantity(text: string) {
-  let clean = text.replace(",", ".").replace(/[^0-9.]/g, "");
-  const firstDot = clean.indexOf(".");
-  if (firstDot !== -1) {
-    clean = clean.slice(0, firstDot + 1) + clean.slice(firstDot + 1).replace(/\./g, "");
-  }
-  return clean.replace(/^0+(?=\d)/, "");
-}
 
 const units = ["g", "kg", "ml", "L", "pcs", "pack"];
 const categories = [
@@ -56,19 +46,6 @@ const emptyItem = {
   expiry_date: null,
   notes: "",
 };
-
-// turns text like 2026-12-06 back into a date
-function parseDate(text: string) {
-  const [year, month, day] = text.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
-// turns a date into text like 2026-12-06
-function isoDate(d: Date) {
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${month}-${day}`;
-}
 
 // a small button for the quick dates
 function QuickDate(props: { label: string; onPress: () => void }) {
@@ -122,7 +99,9 @@ export default function ItemScreen() {
   const [notes, setNotes] = useState(start.notes);
   const [showPicker, setShowPicker] = useState(false);
   const [showUnits, setShowUnits] = useState(false);
-  const [dialog, setDialog] = useState<"discard" | "save" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"discard" | "save" | "delete" | null>(
+    null,
+  );
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
   // stops a quick double tap from saving twice
@@ -293,7 +272,13 @@ export default function ItemScreen() {
               style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
             >
               <Ionicons name="trash-outline" size={18} color={colors.red} />
-              <Text style={{ color: colors.red, fontSize: fontSize.body, fontFamily: font.bold }}>
+              <Text
+                style={{
+                  color: colors.red,
+                  fontSize: fontSize.body,
+                  fontFamily: font.bold,
+                }}
+              >
                 Delete
               </Text>
             </Pressable>
@@ -342,7 +327,9 @@ export default function ItemScreen() {
                   value={quantity}
                   onChangeText={(text) => setQuantity(cleanQuantity(text))}
                   // up to 4 digits, plus 2 after the dot, e.g. 9999.99
-                  maxLength={quantity.includes(".") ? quantity.indexOf(".") + 3 : 4}
+                  maxLength={
+                    quantity.includes(".") ? quantity.indexOf(".") + 3 : 4
+                  }
                   keyboardType="decimal-pad"
                   style={[field, { flex: 1, textAlign: "center" }]}
                 />
@@ -533,7 +520,6 @@ export default function ItemScreen() {
                 {notes.length}/{maxNotes}
               </Text>
             </View>
-
           </ScrollView>
 
           {error !== "" && (
@@ -587,10 +573,7 @@ export default function ItemScreen() {
             </Pressable>
             <Pressable
               onPress={() => router.back()}
-              style={[
-                bigButton,
-                { borderWidth: 1, borderColor: colors.line },
-              ]}
+              style={[bigButton, { borderWidth: 1, borderColor: colors.line }]}
             >
               <Text
                 style={{
@@ -641,7 +624,11 @@ export default function ItemScreen() {
       <ConfirmDialog
         visible={dialog === "discard"}
         title={editing ? "Discard changes?" : "Discard this item?"}
-        message={editing ? "Your changes will be lost." : "What you typed will be lost."}
+        message={
+          editing
+            ? "Your changes will be lost."
+            : "What you typed will be lost."
+        }
         confirmLabel="Discard"
         cancelLabel="Keep editing"
         danger

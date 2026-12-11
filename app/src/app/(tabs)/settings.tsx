@@ -84,17 +84,30 @@ function Row(props: {
     >
       <Ionicons name={props.icon} size={18} color={colors.muted} />
       <Text
-        style={{ flex: 1, color: colors.ink, fontSize: fontSize.body, fontFamily: font.regular }}
+        style={{
+          flex: 1,
+          color: colors.ink,
+          fontSize: fontSize.body,
+          fontFamily: font.regular,
+        }}
       >
         {props.label}
       </Text>
       {props.value && (
-        <Text style={{ color: colors.muted, fontSize: fontSize.body, fontFamily: font.regular }}>
+        <Text
+          style={{
+            color: colors.muted,
+            fontSize: fontSize.body,
+            fontFamily: font.regular,
+          }}
+        >
           {props.value}
         </Text>
       )}
       {/* links get a small arrow so it's clear they open the browser */}
-      {props.onPress && <Ionicons name="open-outline" size={16} color={colors.muted} />}
+      {props.onPress && (
+        <Ionicons name="open-outline" size={16} color={colors.muted} />
+      )}
     </Pressable>
   );
 }
@@ -105,9 +118,15 @@ export default function Settings() {
   const version = Constants.expoConfig?.version ?? "";
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView
+      edges={["top"]}
+      style={{ flex: 1, backgroundColor: colors.bg }}
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: spacing.lg }}
+        contentContainerStyle={{
+          paddingHorizontal: spacing.md,
+          paddingBottom: spacing.lg,
+        }}
         showsVerticalScrollIndicator={false}
       >
         <Text
@@ -194,19 +213,37 @@ export default function Settings() {
           >
             <Logo size={44} />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.ink, fontSize: fontSize.large, fontFamily: font.bold }}>
+              <Text
+                style={{
+                  color: colors.ink,
+                  fontSize: fontSize.large,
+                  fontFamily: font.bold,
+                }}
+              >
                 PantryPal
               </Text>
               <Text
-                style={{ color: colors.muted, fontSize: fontSize.small, fontFamily: font.regular }}
+                style={{
+                  color: colors.muted,
+                  fontSize: fontSize.small,
+                  fontFamily: font.regular,
+                }}
               >
                 Eat it before it expires.
               </Text>
             </View>
           </View>
-          <Row icon="information-circle-outline" label="Version" value={version} />
+          <Row
+            icon="information-circle-outline"
+            label="Version"
+            value={version}
+          />
           <Row icon="document-text-outline" label="License" value="MIT" />
-          <Row icon="logo-github" label="Source code" onPress={() => Linking.openURL(repo)} />
+          <Row
+            icon="logo-github"
+            label="Source code"
+            onPress={() => Linking.openURL(repo)}
+          />
           <Row
             icon="chatbubble-ellipses-outline"
             label="Report a problem or idea"
@@ -225,7 +262,8 @@ export default function Settings() {
             lineHeight: 18,
           }}
         >
-          A side project by shabeeltt, built in the open.{"\n"}Your items stay on your phone.
+          A side project by shabeeltt, built in the open.{"\n"}Your items stay
+          on your phone.
         </Text>
       </ScrollView>
     </SafeAreaView>
