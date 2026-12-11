@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { getItems, type Item } from "../../db";
+import Logo from "../../components/Logo";
 import {
   useTheme,
   spacing,
@@ -179,18 +180,7 @@ export default function Index() {
       {/* header */}
       <View style={{ paddingTop: spacing.md, paddingBottom: spacing.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <View
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 8,
-              backgroundColor: colors.green,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ionicons name="basket" size={18} color="#fff" />
-          </View>
+          <Logo size={32} />
           <Text style={{ color: colors.ink, fontSize: fontSize.title, fontFamily: font.bold }}>
             Pantry
           </Text>
@@ -219,7 +209,7 @@ export default function Index() {
             paddingHorizontal: spacing.md,
           }}
         >
-          <Ionicons name="basket-outline" size={56} color={colors.muted} />
+          <Logo size={64} />
           <Text style={{ color: colors.ink, fontSize: fontSize.large, fontFamily: font.bold }}>
             Your pantry is empty
           </Text>
