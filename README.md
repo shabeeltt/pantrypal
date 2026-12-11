@@ -6,7 +6,29 @@
 
 A pantry and food-waste tracker, built in the open as a side project by [shabeeltt](https://github.com/shabeeltt). The idea: add what's in your kitchen, see what expires soon, and waste less food.
 
-**Status:** just getting started. Right now the app is a single "Your pantry is empty" screen. The plan for what comes next is in [PLAN.md](PLAN.md).
+<p align="center">
+  <a href="https://github.com/shabeeltt/pantrypal/releases/latest"><strong>Download the Android APK</strong></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/list.webp" alt="Pantry list" width="200">
+  <img src="docs/screenshots/add.webp" alt="Add item screen" width="200">
+  <img src="docs/screenshots/settings.webp" alt="Settings" width="200">
+  <img src="docs/screenshots/dark.webp" alt="Pantry list in dark mode" width="200">
+</p>
+
+**Status:** v0.1 is out. It works fully offline and your items stay on your phone. The plan for what comes next is in [PLAN.md](PLAN.md).
+
+## Features
+
+- Add, edit and delete items with quantity, unit, category, expiry date and notes
+- Items sorted by what expires first, with a colour for each: expired, soon or fine
+- Search, plus Fridge, Freezer and Shelf filters
+- Light, dark or system theme
+
+## Install
+
+Android only for now. Open the [latest release](https://github.com/shabeeltt/pantrypal/releases/latest) on your phone, download the `.apk` file and open it. Android will ask you to allow installing apps from your browser, because the app isn't on the Play Store yet.
 
 ## What's here
 
@@ -15,6 +37,7 @@ A pantry and food-waste tracker, built in the open as a side project by [shabeel
 | `app/` | The mobile app (React Native with Expo and TypeScript) |
 | `server/` | A small Node.js API. A stub for now; it isn't used until accounts and sync arrive |
 | `site/` | A simple landing page |
+| `docs/` | Screenshots used in this README |
 
 ## Run it
 

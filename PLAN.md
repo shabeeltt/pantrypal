@@ -46,14 +46,14 @@ Each version is shippable on its own. Never start the next one until the current
 
 These cost almost nothing now and avoid painful migrations later.
 
-- [ ] **IDs are UUIDs** (generated on the device), not auto-increment numbers. This is what makes sync possible later without rewriting data.
-- [ ] Every table has `created_at`, `updated_at`, and `deleted_at` (soft delete). Sync needs these.
-- [ ] Items have a `status` field (`active`, `used`, `wasted`) even before you use it. Stats in v0.5 depend on it.
-- [ ] Store dates as ISO strings in UTC (`YYYY-MM-DD` for expiry dates, full ISO for timestamps).
-- [ ] Number your SQLite migrations from the first release (see section 5.2).
-- [ ] Pick the Android package name now (for example `com.yourname.pantrypal`) and **never change it**.
-- [ ] Create one signing keystore now and **never lose it** (see section 5.1).
-- [ ] Put the API under `/api/v1/` from the very first route.
+- [x] **IDs are UUIDs** (generated on the device), not auto-increment numbers. This is what makes sync possible later without rewriting data.
+- [x] Every table has `created_at`, `updated_at`, and `deleted_at` (soft delete). Sync needs these.
+- [x] Items have a `status` field (`active`, `used`, `wasted`) even before you use it. Stats in v0.5 depend on it.
+- [x] Store dates as ISO strings in UTC (`YYYY-MM-DD` for expiry dates, full ISO for timestamps).
+- [x] Number your SQLite migrations from the first release (see section 5.2).
+- [x] Pick the Android package name now (for example `com.yourname.pantrypal`) and **never change it**.
+- [x] Create one signing keystore now and **never lose it** (see section 5.1).
+- [x] Put the API under `/api/v1/` from the very first route.
 
 ---
 
@@ -64,23 +64,23 @@ These cost almost nothing now and avoid painful migrations later.
 **Goal:** A useful app that works fully offline with no account and no backend.
 
 **Features**
-- [ ] Add an item: name, quantity, unit, category (Fridge / Freezer / Shelf), expiry date, notes
-- [ ] Edit and delete items (soft delete)
-- [ ] List sorted by soonest expiry
-- [ ] Colour-coded freshness chip (expired / today / soon / fine)
-- [ ] Search by name and filter by category
-- [ ] Empty states with a clear "add your first item" prompt
-- [ ] Light and dark theme (follows system)
-- [ ] Settings screen (placeholder for future options)
-- [ ] About screen with side-project note and GitHub link
+- [x] Add an item: name, quantity, unit, category (Fridge / Freezer / Shelf), expiry date, notes
+- [x] Edit and delete items (soft delete)
+- [x] List sorted by soonest expiry
+- [x] Colour-coded freshness chip (expired / today / soon / fine)
+- [x] Search by name and filter by category
+- [x] Empty states with a clear "add your first item" prompt
+- [x] Light and dark theme (follows system)
+- [x] Settings screen (placeholder for future options)
+- [x] About screen with side-project note and GitHub link
 
 **Technical**
-- [ ] Expo + TypeScript + Expo Router project, ESLint, Prettier
-- [ ] SQLite schema v1 with migration runner
-- [ ] Unit tests for date/freshness logic
-- [ ] GitHub Actions: lint + test on every push
-- [ ] Release APK on GitHub Releases
-- [ ] Landing page deployed (GitHub Pages)
+- [x] Expo + TypeScript + Expo Router project, ESLint, Prettier
+- [x] SQLite schema v1 with migration runner
+- [x] Unit tests for date/freshness logic
+- [x] GitHub Actions: lint + test on every push
+- [x] Release APK on GitHub Releases
+- [x] Landing page deployed (GitHub Pages)
 
 **Done when**
 - App works in airplane mode, items survive an app restart, APK installs on a real phone, README has screenshots.
